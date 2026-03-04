@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>دارو خانه حرفه‌ای</title>
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:tahoma}
+body{
+background:linear-gradient(-45deg,#0f2027,#203a43,#2c5364,#1c92d2,#6a11cb);
+background-size:500% 500%;
+animation:gradientBG 15s ease infinite;
+color:#fff;
+min-height:100vh;
+overflow-x:hidden;
+}
+@keyframes gradientBG{
+0%{background-position:0% 50%}
+50%{background-position:100% 50%}
+100%{background-position:0% 50%}
+}
+.page{display:none;padding:20px;text-align:center;animation:fade .4s ease;min-height:100vh;}
+.page.active{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+.glass{background:rgba(255,255,255,.15);backdrop-filter:blur(15px);border-radius:25px;padding:20px;margin:15px auto;width:95%;max-width:420px;box-shadow:0 10px 40px rgba(0,0,0,.6);}
+.card{background:linear-gradient(135deg,#1abc9c,#16a085);backdrop-filter:blur(10px);border-radius:25px;padding:18px;margin:15px auto;width:95%;max-width:400px;box-shadow:0 8px 30px rgba(0,0,0,.5);transition:.4s;color:white;font-weight:bold;}
+.card:hover{transform:scale(1.06); box-shadow:0 10px 35px rgba(0,0,0,.7);}
+.btn{display:block;width:90%;max-width:350px;margin:12px auto;padding:14px;border-radius:30px;border:none;cursor:pointer;font-size:16px;color:#fff;background:linear-gradient(45deg,#00c6ff,#0072ff);transition:.3s;box-shadow:0 5px 20px rgba(0,0,0,.4);}
+.btn:hover{transform:scale(1.07)}
+.deleteBtn{background:#e84118;border:none;padding:6px 12px;border-radius:15px;color:#fff;margin-top:10px;cursor:pointer;}
+input,select,textarea{width:90%;max-width:350px;padding:12px;margin:8px auto;border-radius:20px;border:none;display:block;outline:none;transition:.3s;}
+input:focus,textarea:focus,select:focus{transform:scale(1.05);}
+textarea{min-height:100px}
+.back{background:#ff4757;padding:8px 18px;border-radius:20px;display:inline-block;cursor:pointer;margin-bottom:15px;}
+.eyeBtn{position:absolute;top:12px;right:20px;cursor:pointer;background:none;border:none;color:white;font-size:18px;}
+.toast{position:fixed;bottom:30px;left:50%;transform:translateX(-50%);background:#000;padding:12px 20px;border-radius:20px;opacity:0;transition:.4s;z-index:999;}
+.toast.show{opacity:1}
+.modal{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:.3s;}
+.modal.active{opacity:1;pointer-events:auto;}
+.modalBox{background:#203a43;padding:25px;border-radius:20px;width:90%;max-width:350px;position:relative;}
+</style>
+</head>
+<body>
+<div id="toast" class="toast"></div>
+
+<!-- صفحه اصلی -->
+<div class="page active" id="home">
+<h1>💊 دارو خانه</h1>
+<button class="btn" onclick="go('regionPage')">👨‍⚕️ لیست داکتر</button>
+<button class="btn" onclick="go('phRegionPage')">🏥 لیست دواخانه</button>
+<button class="btn" onclick="showCompanies()">🏢 لیست کمپانی</button>
+<button class="btn" onclick="showVisitors()">🧑‍💼 لیست وزیتوران</button>
+<button class="btn" onclick="showAbout()">ℹ️ درباره</button>
+<button class="btn" onclick="openLogin()">🔐 پنل ادمین</button>
+</div>
+
+<!-- انتخاب منطقه داکتر -->
+<div class="page" id="regionPage"><div class="back" onclick="go('home')">بازگشت</div><h2>انتخاب منطقه</h2><div id="regionList"></div></div>
+
+<!-- انتخاب منطقه دواخانه -->
+<div class="page" id="phRegionPage"><div class="back" onclick="go('home')">بازگشت</div><h2>انتخاب منطقه</h2><div id="phRegionList"></div></div>
+
+<!-- لیست داکتران کارت دار -->
+<div class="page" id="doctorPage"><div class="back" onclick="go('regionPage')">بازگشت</div><h2>داکتران</h2><div id="doctorList"></div></div>
+
+<!-- لیست دواخانه کارت دار -->
+<div class="page" id="pharmacyPage"><div class="back" onclick="go('phRegionPage')">بازگشت</div><h2>دواخانه ها</h2><div id="pharmacyList"></div></div>
+
+<!-- لیست کمپانی -->
+<div class="page" id="companyPage"><div class="back" onclick="go('home')">بازگشت</div><h2>کمپانی ها</h2><div id="companyList"></div></div>
+
+<!-- متن کمپانی جدا -->
+<div class="page" id="companyDetailPage"><div class="back" onclick="go('companyPage')">بازگشت</div><h2 id="compDetailName"></h2><div class="glass" id="compDetailText"></div></div>
+
+<!-- لیست وزیتوران کارت دار -->
+<div class="page" id="visitorPage"><div class="back" onclick="go('home')">بازگشت</div><h2>وزیتوران</h2><div id="visitorList"></div></div>
+
+<!-- درباره -->
+<div class="page" id="aboutPage"><div class="back" onclick="go('home')">بازگشت</div><h2>درباره</h2><div class="glass" id="aboutText"></div></div>
+
+<!-- پنل ورود ادمین -->
+<div class="modal" id="loginModal"><div class="modalBox">
+<h3>ورود ادمین</h3>
+<input type="password" id="adminPass" placeholder="رمز">
+<button class="eyeBtn" onclick="togglePassword()">👁️</button>
+<button class="btn" onclick="checkLogin()">ورود</button>
+<div id="loginError" style="margin-top:8px;color:#ff6b6b;"></div>
+<div class="back" onclick="closeLogin()" style="position:absolute;bottom:20px;left:50%;transform:translateX(-50%)">بازگشت</div>
+</div></div><!-- =================== قسمت ۲ – پنل مدیریت و فرم‌ها =================== -->
+
+<!-- پنل مدیریت اصلی -->
+<div class="page" id="admin">
+  <div class="back" onclick="go('home')">خروج</div>
+  <h2>پنل مدیریت</h2>
+
+  <button class="btn" onclick="showAddRegionPage()">➕ اضافه کردن منطقه</button>
+
+  <button class="btn" onclick="showAddDoctorPage()">➕ اضافه کردن داکتر</button>
+  <button class="btn" onclick="go('doctorAdminPage');loadAllDoctors()">📋 لیست داکتران</button>
+
+  <button class="btn" onclick="showAddPhPage()">➕ اضافه کردن دواخانه</button>
+  <button class="btn" onclick="go('phAdminPage');loadAllPh()">📋 لیست دواخانه</button>
+
+  <button class="btn" onclick="go('addCompanyPage')">➕ اضافه کردن کمپانی</button>
+  <button class="btn" onclick="go('companyAdminPage');loadCompaniesAdmin()">📋 لیست کمپانی</button>
+
+  <button class="btn" onclick="showAddVisitorPage()">➕ اضافه کردن وزیتور</button>
+  <button class="btn" onclick="go('visitorAdminPage');loadVisitorsAdmin()">📋 لیست وزیتوران</button>
+
+  <button class="btn" onclick="go('editAboutPage');loadAboutInput()">✏️ ویرایش درباره</button>
+  <button class="btn" onclick="showChangePassPage()">🔑 تغییر رمز</button>
+</div>
+
+<!-- اضافه کردن منطقه -->
+<div class="page" id="addRegionPage">
+  <div class="back" onclick="go('admin')">بازگشت</div>
+  <h2>اضافه کردن منطقه</h2>
+  <input id="newRegion" placeholder="نام منطقه">
+  <button class="btn" onclick="addRegion()">ثبت</button>
+</div>
+
+<!-- اضافه کردن داکتر -->
+<div class="page" id="addDoctorPage">
+  <div class="back" onclick="go('admin')">بازگشت</div>
+  <h2>اضافه کردن داکتر</h2>
+  <input id="docName" placeholder="نام">
+  <input id="docPhone" placeholder="شماره تماس">
+  <input id="docSpec" placeholder="تخصص">
+  <input id="docWorkplace" placeholder="محل کار">
+  <input id="docTime" placeholder="ساعات کاری">
+  <select id="docRegionSelect"></select>
+  <button class="btn" onclick="addDoctor()">ثبت</button>
+</div>
+
+<!-- اضافه کردن دواخانه -->
+<div class="page" id="addPhPage">
+  <div class="back" onclick="go('admin')">بازگشت</div>
+  <h2>اضافه کردن دواخانه</h2>
+  <input id="phName" placeholder="نام دواخانه">
+  <input id="phPhone" placeholder="شماره تماس">
+  <input id="phType" placeholder="نوع">
+  <select id="phRegionSelect"></select>
+  <button class="btn" onclick="addPharmacy()">ثبت</button>
+</div>
+
+<!-- اضافه کردن کمپانی -->
+<div class="page" id="addCompanyPage">
+  <div class="back" onclick="go('admin')">بازگشت</div>
+  <h2>اضافه کردن کمپانی</h2>
+  <input id="compName" placeholder="نام کمپانی">
+  <textarea id="compText" placeholder="توضیحات کمپانی"></textarea>
+  <button class="btn" onclick="addCompany()">ثبت</button>
+</div>
+
+<!-- اضافه کردن وزیتور -->
+<div class="page" id="addVisitorPage">
+  <div class="back" onclick="go('admin')">بازگشت</div>
+  <h2>اضافه کردن وزیتور</h2>
+  <input id="visName" placeholder="نام">
+  <input id="visPhone" placeholder="شماره تماس">
+  <input id="visCompany" placeholder="کمپانی">
+  <button class="btn" onclick="addVisitor()">ثبت</button>
+</div>
+
+<!-- مدیریت داکتران -->
+<div class="page" id="doctorAdminPage">
+  <div class="back" onclick="go('admin')">بازگشت</div>
+  <h2>مدیریت داکتران</h2>
+  <div id="allDoctors"></div>
+</div>
+
+<!-- مدیریت دواخانه ها -->
+<div class="page" id="phAdminPage">
+  <div class="back" onclick="go('admin')">بازگشت</div>
+  <h2>مدیریت دواخانه ها</h2>
+  <div id="allPh"></div>
+</div>
+
+<!-- مدیریت کمپانی ها -->
+<div class="page" id="companyAdminPage">
+  <div class="back" onclick="go('admin')">بازگشت</div>
+  <h2>مدیریت کمپانی</h2>
+  <div id="companyAdminList"></div>
+</div>
+
+<!-- مدیریت وزیتوران -->
+<div class="page" id="visitorAdminPage">
+  <div class="back" onclick="go('admin')">بازگشت</div>
+  <h2>مدیریت وزیتوران</h2>
+  <div id="visitorAdminList"></div>
+</div>
+
+<!-- ویرایش درباره -->
+<div class="page" id="editAboutPage">
+  <div class="back" onclick="go('admin')">بازگشت</div>
+  <h2>ویرایش درباره</h2>
+  <textarea id="aboutInput"></textarea>
+  <button class="btn" onclick="saveAbout()">ذخیره</button>
+</div>
+
+<!-- تغییر رمز -->
+<div class="page" id="changePassPage">
+  <div class="back" onclick="go('admin')">بازگشت</div>
+  <h2>تغییر رمز ادمین</h2>
+  <input id="newPass" placeholder="رمز جدید">
+  <button class="btn" onclick="changePass()">ذخیره</button>
+</div>
+
+<script>
+  // توابع فعال لود فرم‌ها
+  window.showAddRegionPage = ()=>go('addRegionPage');
+  window.showAddDoctorPage = ()=>{go('addDoctorPage'); loadRegions();};
+  window.showAddPhPage = ()=>{go('addPhPage'); loadRegions();};
+  window.showAddVisitorPage = ()=>go('addVisitorPage');
+  window.showChangePassPage = ()=>go('changePassPage');
+</script><!-- =================== قسمت ۳ – JS کامل Firebase =================== -->
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getDatabase, ref, push, onValue, remove, set, get } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+
+const firebaseConfig={
+  apiKey:"AIzaSyCzgUkDhoTX3IGI2-BxoqsRtuAuxrrHK3s",
+  authDomain:"afghancode-72972.firebaseapp.com",
+  databaseURL:"https://afghancode-72972-default-rtdb.firebaseio.com",
+  projectId:"afghancode-72972"
+};
+
+const app=initializeApp(firebaseConfig);
+const db=getDatabase(app);
+
+let adminPassword="";
+let passwordLoaded=false;
+
+// لود پسورد ادمین
+get(ref(db,"settings/adminPassword")).then(s=>{
+  if(s.exists()){
+    adminPassword=s.val();
+  }else{
+    set(ref(db,"settings/adminPassword"),"Afghanistan");
+    adminPassword="Afghanistan";
+  }
+  passwordLoaded=true;
+});
+
+// توست
+function toast(msg,ok=true){
+  let t=document.getElementById("toast");
+  t.innerText=msg;
+  t.style.background= ok ? "#27ae60" : "#e84118";
+  t.classList.add("show");
+  setTimeout(()=>t.classList.remove("show"),2000);
+}
+
+// نمایش صفحه
+window.go=id=>{
+  document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+  document.getElementById(id).classList.add("active");
+};
+
+// پنل ورود
+window.openLogin=()=>{document.getElementById("loginModal").classList.add("active");};
+window.closeLogin=()=>{document.getElementById("loginModal").classList.remove("active");};
+
+// چشم پسورد
+window.togglePassword=()=>{
+  let input=document.getElementById("adminPass");
+  input.type = input.type === "password" ? "text" : "password";
+};
+
+// ورود ادمین و لود پنل
+window.checkLogin=()=>{
+  if(!passwordLoaded){return;}
+  if(adminPass.value===adminPassword){
+    loginModal.classList.remove("active");
+    go("admin"); 
+    loadRegions();
+    loadAllDoctors();
+    loadAllPh();
+    loadCompaniesAdmin();
+    loadVisitorsAdmin();
+  }else{
+    loginError.innerText="رمز اشتباه است";
+  }
+};
+
+// تغییر رمز
+window.changePass=()=>{
+  if(!newPass.value){toast("رمز خالی است",false);return;}
+  set(ref(db,"settings/adminPassword"),newPass.value)
+    .then(()=>toast("رمز تغییر کرد"));
+};
+
+// اضافه کردن منطقه
+window.addRegion=()=>{
+  if(!newRegion.value){toast("نام منطقه ضروری است",false);return;}
+  push(ref(db,"regions"),newRegion.value)
+    .then(()=>toast("ثبت شد"));
+};
+
+// لود مناطق
+function loadRegions(){
+  onValue(ref(db,"regions"),snap=>{
+    regionList.innerHTML="";
+    phRegionList.innerHTML="";
+    docRegionSelect.innerHTML="";
+    phRegionSelect.innerHTML="";
+    snap.forEach(c=>{
+      let r=c.val();
+      regionList.innerHTML+=`<button class="btn" onclick="showDoctors('${r}')">📍 ${r}</button>`;
+      phRegionList.innerHTML+=`<button class="btn" onclick="showPh('${r}')">📍 ${r}</button>`;
+      docRegionSelect.innerHTML+=`<option>${r}</option>`;
+      phRegionSelect.innerHTML+=`<option>${r}</option>`;
+    });
+  });
+}
+loadRegions();
+
+// اضافه کردن داکتر
+window.addDoctor=()=>{
+  if(!docName.value||!docPhone.value||!docSpec.value||!docWorkplace.value||!docTime.value){
+    toast("تمام فیلد ها ضروری است",false);return;}
+  push(ref(db,"doctors"),{
+    region:docRegionSelect.value,
+    name:docName.value,
+    phone:docPhone.value,
+    spec:docSpec.value,
+    workplace:docWorkplace.value,
+    time:docTime.value
+  }).then(()=>toast("داکتر ثبت شد"));
+};
+
+// نمایش داکتران کارت دار
+window.showDoctors=region=>{
+  go("doctorPage");
+  onValue(ref(db,"doctors"),snap=>{
+    doctorList.innerHTML="";
+    snap.forEach(c=>{
+      let d=c.val();
+      if(d.region===region){
+        doctorList.innerHTML+=`
+<div class="card">
+👨‍⚕️ <b>${d.name}</b><br>
+📚 ${d.spec}<br>
+🏥 ${d.workplace}<br>
+⏰ ${d.time}<br>
+📞 <a href="tel:${d.phone}" style="color:white">${d.phone}</a>
+</div>`;
+      }
+    });
+  });
+};
+
+// لود همه داکتران برای ادمین
+window.loadAllDoctors=()=>{
+  onValue(ref(db,"doctors"),snap=>{
+    allDoctors.innerHTML="";
+    snap.forEach(c=>{
+      let d=c.val();
+      allDoctors.innerHTML+=`
+<div class="card">
+${d.name} - ${d.region}
+<button class="deleteBtn" onclick="deleteDoctor('${c.key}')">حذف</button>
+</div>`;
+    });
+  });
+};
+window.deleteDoctor=id=>remove(ref(db,"doctors/"+id)).then(()=>toast("حذف شد"));
+
+// اضافه کردن دواخانه
+window.addPharmacy=()=>{
+  if(!phName.value||!phPhone.value||!phType.value){
+    toast("تمام فیلد ها ضروری است",false);return;}
+  push(ref(db,"pharmacies"),{
+    region:phRegionSelect.value,
+    name:phName.value,
+    phone:phPhone.value,
+    type:phType.value
+  }).then(()=>toast("دواخانه ثبت شد"));
+};
+
+// نمایش دواخانه کارت دار
+window.showPh=region=>{
+  go("pharmacyPage");
+  onValue(ref(db,"pharmacies"),snap=>{
+    pharmacyList.innerHTML="";
+    snap.forEach(c=>{
+      let p=c.val();
+      if(p.region===region){
+        pharmacyList.innerHTML+=`
+<div class="card">
+🏥 <b>${p.name}</b><br>
+🏷 نوع: ${p.type}<br>
+📞 <a href="tel:${p.phone}" style="color:white">${p.phone}</a>
+</div>`;
+      }
+    });
+  });
+};
+
+// لود همه دواخانه‌ها برای ادمین
+window.loadAllPh=()=>{
+  onValue(ref(db,"pharmacies"),snap=>{
+    allPh.innerHTML="";
+    snap.forEach(c=>{
+      let p=c.val();
+      allPh.innerHTML+=`
+<div class="card">
+${p.name}
+<button class="deleteBtn" onclick="deletePh('${c.key}')">حذف</button>
+</div>`;
+    });
+  });
+};
+window.deletePh=id=>remove(ref(db,"pharmacies/"+id)).then(()=>toast("حذف شد"));
+
+// اضافه کردن کمپانی
+window.addCompany=()=>{
+  if(!compName.value||!compText.value){
+    toast("تمام فیلد ها ضروری است",false);return;}
+  push(ref(db,"companies"),{
+    name:compName.value,
+    text:compText.value
+  }).then(()=>toast("کمپانی ثبت شد"));
+};
+
+// نمایش کمپانی فقط نام
+window.showCompanies=()=>{
+  go("companyPage");
+  onValue(ref(db,"companies"),snap=>{
+    companyList.innerHTML="";
+    snap.forEach(c=>{
+      let d=c.val();
+      companyList.innerHTML+=`<button class="card btn" onclick="viewCompany('${c.key}')">🏢 ${d.name}</button>`;
+    });
+  });
+};
+
+// نمایش متن کمپانی جداگانه
+window.viewCompany=id=>{
+  get(ref(db,"companies/"+id)).then(s=>{
+    if(s.exists()){
+      compDetailName.innerText=s.val().name;
+      compDetailText.innerText=s.val().text;
+      go("companyDetailPage");
+    }
+  });
+};
+
+// لود کمپانی‌ها برای ادمین
+window.loadCompaniesAdmin=()=>{
+  onValue(ref(db,"companies"),snap=>{
+    companyAdminList.innerHTML="";
+    snap.forEach(c=>{
+      let d=c.val();
+      companyAdminList.innerHTML+=`
+<div class="card">
+${d.name}
+<button class="deleteBtn" onclick="deleteCompany('${c.key}')">حذف</button>
+</div>`;
+    });
+  });
+};
+window.deleteCompany=id=>remove(ref(db,"companies/"+id)).then(()=>toast("حذف شد"));
+
+// اضافه کردن وزیتور
+window.addVisitor=()=>{
+  if(!visName.value||!visPhone.value||!visCompany.value){
+    toast("تمام فیلد ها ضروری است",false);return;}
+  push(ref(db,"visitors"),{
+    name:visName.value,
+    phone:visPhone.value,
+    company:visCompany.value
+  }).then(()=>toast("ثبت شد"));
+};
+
+// نمایش وزیتور کارت دار
+window.showVisitors=()=>{
+  go("visitorPage");
+  onValue(ref(db,"visitors"),snap=>{
+    visitorList.innerHTML="";
+    snap.forEach(c=>{
+      let v=c.val();
+      visitorList.innerHTML+=`
+<div class="card">
+🧑‍💼 <b>${v.name}</b><br>
+🏢 ${v.company}<br>
+📞 <a href="tel:${v.phone}" style="color:white">${v.phone}</a>
+</div>`;
+    });
+  });
+};
+
+// لود وزیتوران برای ادمین
+window.loadVisitorsAdmin=()=>{
+  onValue(ref(db,"visitors"),snap=>{
+    visitorAdminList.innerHTML="";
+    snap.forEach(c=>{
+      let v=c.val();
+      visitorAdminList.innerHTML+=`
+<div class="card">
+${v.name}
+<button class="deleteBtn" onclick="deleteVisitor('${c.key}')">حذف</button>
+</div>`;
+    });
+  });
+};
+window.deleteVisitor=id=>remove(ref(db,"visitors/"+id)).then(()=>toast("حذف شد"));
+
+// درباره
+window.saveAbout=()=>set(ref(db,"about"),aboutInput.value).then(()=>toast("ذخیره شد"));
+window.loadAboutInput=()=>get(ref(db,"about")).then(s=>{aboutInput.value=s.val()||"";});
+window.showAbout=()=>{
+  go("aboutPage");
+  onValue(ref(db,"about"),snap=>{
+    aboutText.innerText=snap.val()||"";
+  });
+};
+</script>
+</body>
+</html>
